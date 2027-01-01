@@ -1,9 +1,11 @@
 import requests
 from urllib.parse import urlparse, parse_qs
 from bs4 import BeautifulSoup
+import re
 from .magister_errors import *
 from .jsparser import *
 from typing import Optional
+from .magister_errors import *
 
 
 class LoginRequestsSender():
@@ -179,17 +181,11 @@ class LoginRequestsSender():
         return response
 
     def extract_redirect_url_from_html(self, html_content: str) -> str:
-        soup = BeautifulSoup(html_content, 'html.parser')
-
-        # Find the script tag with defer attribute
-        script_tag = soup.find('script', {'defer': 'defer'})
-
-        # Extract the src attribute
-        if script_tag and 'src' in script_tag.attrs:
-            script_src = script_tag['src']
-            return script_src
-        else:
-            return None
+        #fix by https://github.com/JannekeBr
+        match = re.search(r'<script[^>]*\ssrc="/?([^"]+\.js)"', html_content)
+        if not match:
+            raise AuthcodeError("no script found on the login page")
+        return match.group(1)
 
     def extract_dynamic_authcode(self, js_content):
         return JsParser().get_authcode_from_js(js_content=js_content)
